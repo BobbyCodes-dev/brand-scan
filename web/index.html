@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>brand-scan — availability checker</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #14181d;
+    --panel2: #1a1f26;
+    --border: #262c35;
+    --text: #e6eaf0;
+    --muted: #8a93a3;
+    --accent: #32eba8;
+    --accent-dim: #1fa87a;
+    --free: #32eba8;
+    --taken: #ff6b6b;
+    --unknown: #f5c451;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1a2330 0%, var(--bg) 60%);
+    color: var(--text); min-height: 100vh;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .logo { width: 42px; height: 42px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), #1b8a66); display: grid; place-items: center; font-weight: 800; color: #0b0d10; font-size: 20px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+  label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+  input, textarea, select { width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-family: inherit; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+  .btn { background: var(--accent); color: #0b0d10; border: none; padding: 12px 22px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: transform .05s, background .15s; }
+  .btn:hover { background: #4fffb8; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .spinner { display: none; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { color: var(--muted); font-size: 13px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab { padding: 8px 14px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600; }
+  .tab.active { background: var(--accent); color: #0b0d10; border-color: var(--accent); }
+  .results { display: none; }
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--panel2); border: 1px solid var(--border); }
+  .pill.free { color: var(--free); border-color: var(--free); }
+  .pill.taken { color: var(--taken); border-color: var(--taken); }
+  .pill.unknown { color: var(--unknown); border-color: var(--unknown); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+  tr:hover td { background: var(--panel2); }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+  .badge.free { background: rgba(50,235,168,.15); color: var(--free); }
+  .badge.taken { background: rgba(255,107,107,.15); color: var(--taken); }
+  .badge.unknown { background: rgba(245,196,81,.15); color: var(--unknown); }
+  .target { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .url { color: var(--muted); font-size: 11px; word-break: break-all; }
+  .filter { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filter button { background: var(--panel2); border: 1px solid var(--border); color: var(--muted); padding: 5px 11px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .filter button.active { background: var(--accent); color: #0b0d10; border-color: var(--accent); }
+  .empty { color: var(--muted); text-align: center; padding: 30px; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 30px; }
+  a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">B</div>
+    <div>
+      <h1>brand-scan</h1>
+      <div class="sub">Check a brand name across domains, social handles, and Discord vanity invites.</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>Brand name(s)</label>
+        <textarea id="names" rows="2" placeholder="mybrand  (one per line or space-separated)"></textarea>
+      </div>
+      <div>
+        <label>TLDs (comma-separated)</label>
+        <input id="tlds" value="com,net,org,io,dev,app,co,me,xyz,tech,ai,gg,sh" />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="scanBtn">Scan</button>
+      <button class="btn btn-ghost" id="clearBtn">Clear</button>
+      <div class="spinner" id="spinner"></div>
+      <span class="status" id="status">Ready.</span>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="tabs" id="tabs"></div>
+    <div class="card" id="panel">
+      <div class="summary" id="summary"></div>
+      <div class="filter" id="filter">
+        <button data-f="all" class="active">All</button>
+        <button data-f="free">Free only</button>
+        <button data-f="taken">Taken only</button>
+        <button data-f="unknown">Unknown</button>
+      </div>
+      <table>
+        <thead><tr><th>Status</th><th>Target</th><th>Detail</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Heuristic only — verify before registering. Source: <a href="https://github.com/BobbyCodes-dev/brand-scan">BobbyCodes-dev/brand-scan</a>
+  </footer>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let data = null;
+let activeName = null;
+let filterMode = "all";
+
+$("#scanBtn").addEventListener("click", async () => {
+  const raw = $("#names").value.trim();
+  if (!raw) { $("#status").textContent = "Enter a name first."; return; }
+  const names = raw.split(/[\s,]+/).filter(Boolean);
+  const tlds = $("#tlds").value.trim();
+  $("#scanBtn").disabled = true;
+  $("#spinner").style.display = "block";
+  $("#status").textContent = `Scanning ${names.length} name(s)… (this can take 15–30s)`;
+  try {
+    const res = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ names, tlds })
+    });
+    const json = await res.json();
+    data = json.results;
+    activeName = data[0]?.name || null;
+    renderTabs();
+    renderPanel();
+    $("#results").style.display = "block";
+    $("#status").textContent = `Done — ${data.length} name(s).`;
+  } catch (e) {
+    $("#status").textContent = "Error: " + e.message;
+  } finally {
+    $("#scanBtn").disabled = false;
+    $("#spinner").style.display = "none";
+  }
+});
+
+$("#clearBtn").addEventListener("click", () => {
+  $("#names").value = "";
+  $("#results").style.display = "none";
+  data = null;
+  $("#status").textContent = "Ready.";
+});
+
+function renderTabs() {
+  const tabs = $("#tabs");
+  tabs.innerHTML = "";
+  data.forEach((d, i) => {
+    const t = document.createElement("div");
+    t.className = "tab" + (d.name === activeName ? " active" : "");
+    t.textContent = d.name;
+    t.addEventListener("click", () => { activeName = d.name; renderTabs(); renderPanel(); });
+    tabs.appendChild(t);
+  });
+}
+
+function statusOf(r) { return r.available === true ? "free" : (r.available === false ? "taken" : "unknown"); }
+
+function renderPanel() {
+  const d = data.find(x => x.name === activeName);
+  if (!d) return;
+  const s = d.summary;
+  $("#summary").innerHTML = `
+    <div class="pill free">${s.free} free</div>
+    <div class="pill taken">${s.taken} taken</div>
+    <div class="pill unknown">${s.unknown} unknown</div>
+  `;
+  const tbody = $("#tbody");
+  tbody.innerHTML = "";
+  const rows = d.results.filter(r => filterMode === "all" || statusOf(r) === filterMode);
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="3" class="empty">No matches.</td></tr>`; return; }
+  rows.sort((a,b) => a.kind.localeCompare(b.kind) || a.target.localeCompare(b.target));
+  rows.forEach(r => {
+    const st = statusOf(r);
+    const label = st === "free" ? "FREE" : (st === "taken" ? "TAKEN" : "?");
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><span class="badge ${st}">${label}</span></td>
+      <td><div class="target">${escape(r.target)}</div>${r.url ? `<div class="url">${escape(r.url)}</div>` : ""}</td>
+      <td>${escape(r.detail)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+document.querySelectorAll("#filter button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#filter button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    filterMode = b.dataset.f;
+    renderPanel();
+  });
+});
+
+function escape(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+</script>
+</body>
+</html>
