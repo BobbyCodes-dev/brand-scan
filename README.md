@@ -17,6 +17,33 @@ Built for the **"claim everything first"** workflow: pick a name, scan it, then 
 
 ---
 
+## 👀 Preview
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  B  brand-scan                                                      │
+│     Check a brand name across domains, socials, and Discord invites │
+├─────────────────────────────────────────────────────────────────────┤
+│  Brand name(s)        │  TLDs                                       │
+│  ┌───────────────┐    │  ┌───────────────────────────────────────┐   │
+│  │ mybrand       │    │  │ com,net,org,io,dev,app,co,me,xyz... │   │
+│  └───────────────┘    │  └───────────────────────────────────────┘   │
+│  [ Scan ]  [ Clear ]  spinner  "Done — 1 name(s)."                  │
+├─────────────────────────────────────────────────────────────────────┤
+│  [mybrand]                                                          │
+│  ● 12 free   ● 9 taken   ● 2 unknown                                 │
+│  [All] [Free only] [Taken only] [Unknown]                           │
+│  ┌──────┬──────────────────┬────────────────────────┐                │
+│  │ FREE │ mybrand.com      │ DNS: no DNS; whois:... │                │
+│  │ TAKEN│ mybrand.dev      │ DNS: resolves; ...     │                │
+│  │ FREE │ Discord invite   │ AVAILABLE              │                │
+│  └──────┴──────────────────┴────────────────────────┘                │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+
+---
+
 ## ✨ Features
 
 | | Feature | Details |
