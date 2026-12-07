@@ -116,9 +116,19 @@ Summary: 12 free, 9 taken, 2 unknown
 
 ---
 
+## 🔍 How it works
+
+1. **Domains** — resolves DNS; if it resolves, marked taken. Runs `whois` for authoritative availability.
+2. **Socials** — HTTP GET each profile URL; `404` → free, `200` → taken (with platform-specific overrides).
+3. **Discord** — hits `discord.com/api/v10/invites/{name}`; `404` → free vanity.
+
+All checks run in parallel (thread pool), so a full scan finishes in ~15–30s.
+
 ## ⚠️ Caveats
 
-- **Heuristic only.** Always verify before registering or launching a brand.
+> [!WARNING]
+> **Heuristic only.** Always verify before registering or launching a brand.
+
 - Some platforms (Medium, npm) sit behind 403s and report `?` — check those by hand.
 - Anti-bot / rate limits can cause false `taken` or `unknown` results.
 - Discord vanity URLs (`discord.gg/name`) are guild-specific and may differ from invite codes.
